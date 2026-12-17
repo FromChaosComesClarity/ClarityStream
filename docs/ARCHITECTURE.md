@@ -44,6 +44,13 @@ line, preserving comments, ordering and every key we do not recognise, with a
 backup kept beside it. No distribution-owned file is edited, and nothing is
 added to the kernel command line or the initramfs.
 
+**A deliberate choice is not a fault.** A host configured differently from
+the way this tool would configure it is not broken. Sunshine disabled at login
+is reported as information, with a fix that starts it and leaves it disabled,
+because the alternative is a tool that quietly undoes what its user set up.
+Detectors may soften their own severity for exactly this: a fault declares the
+severity of its worst case, and the detector says which case it found.
+
 **A fact that could not be read is not a fact.** Probes return `null` and
 detectors return `unknown` rather than assuming the good case. `getcap`
 printing nothing means no capabilities; `getcap` failing means we do not know,

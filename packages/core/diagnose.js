@@ -50,7 +50,11 @@ function diagnose(facts) {
       // title that asserts the fault is present contradicts its own evidence,
       // which is the one thing this engine must never do.
       title: hit.title ?? fault.title,
-      severity: fault.severity,
+      // And a detector may soften its own severity, for the same reason it
+      // may restate the headline: one condition can be a blocker in one shape
+      // and somebody's deliberate choice in another, and reporting a choice
+      // as a fault is how a tool starts fighting the person using it.
+      severity: hit.severity ?? fault.severity,
       evidence: hit.evidence,
       detail: hit.detail ?? null,
       unknown: Boolean(hit.unknown),
@@ -78,6 +82,12 @@ function diagnose(facts) {
     summary = `${blockers.length} blocker${blockers.length === 1 ? '' : 's'}: a stream would fail, stall or show black.`;
   } else if (unknowns.length) {
     summary = `Nothing is known to be wrong, but ${unknowns.length} check${unknowns.length === 1 ? '' : 's'} could not be made.`;
+  } else if (facts.sunshine?.installed && facts.sunshine.unitActive !== 'active') {
+    // Nothing is wrong and nothing can stream either, because Sunshine is not
+    // running. "Streaming should work" would be true of the configuration and
+    // false of the machine, which is the kind of confident wrong answer this
+    // whole engine exists to avoid.
+    summary = 'Nothing is wrong, but Sunshine is not running, so nothing can stream until it is started.';
   } else {
     summary = findings.length
       ? 'Streaming should work. Some improvements available.'

@@ -29,7 +29,7 @@ The two rules are Clarity's two rules:
 | `capture-aimed-at-idle-card` | blocker | Two or more DRM cards and `adapter_name` not pinned to the one driving a display. |
 | `headless-output-cannot-be-captured` | blocker | `output_name` points at a `HEADLESS-*` output, which has no CRTC for KMS to read. |
 | `nvidia-modeset-disabled` | blocker | No DRM modesetting, so there is no scanout buffer at all. |
-| `service-not-running-as-user` | blocker | Sunshine not active as a user unit. A system unit has no seat and no Wayland socket. |
+| `service-not-running-as-user` | blocker, or info | Sunshine is not running as a user service. A system unit has no seat and no Wayland socket, so it cannot capture a session. **Disabled and stopped is somebody's choice, not a fault**: that reports as info, and its fix starts Sunshine without re-enabling it at login. Enabled and yet stopped stays a blocker, because it was meant to come up and did not. |
 | `wireless-link-cannot-carry-a-stream` | blocker | The host reaches the network over wireless and the link does not deliver enough, measured over several samples: a mean below ~60 Mbit/s negotiated, or a minimum below it. Judged on the floor, because a stream has to survive the link's worst moment and its best buys nothing. Judged on delivery, never on attributes: USB, 2.4GHz and a single spatial stream are reported as contributing causes, not as triggers. Names an unplugged ethernet port when there is one. |
 | `capture-bound-to-undriven-connector` | blocker | Sunshine's own log names a DRM connector the compositor is not driving. Usually a port the kernel left enabled after a monitor was unplugged: Sunshine resolves its target at service start and keeps choosing it, and a restart does not clear it. |
 | `output-pin-is-stale` | blocker | `output_name` names an index that is not a driven display. The index is positional, so unplugging a monitor renumbers everything below it and the pin silently comes to mean a different screen, or none. |
@@ -103,3 +103,15 @@ took a PIN alone, which newer ones answer with `400`.
 
 Clarity Stream implements the newer flow only, and says so plainly when it
 finds an older Sunshine rather than failing with a status code.
+
+## A detector may soften its own severity
+
+A fault declares the severity of its **worst** case. A detector may return a
+milder `severity` for the shape it actually found, the same way it may restate
+the title.
+
+This exists because one condition can be a blocker in one shape and a
+deliberate choice in another. Sunshine stopped because it failed is a blocker;
+Sunshine stopped because its owner disabled it is information. Without the
+override the catalogue had to pick one, and it picked the one that made the
+tool argue with its user.

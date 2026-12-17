@@ -89,6 +89,7 @@ function describeFix(fix) {
     case 'raise-nice-limit': return 'allow Sunshine to run at a negative nice value';
     case 'install-cuda-build': return 'install a CUDA-enabled Sunshine build (sunshine-bin)';
     case 'remove-resize-prep': return 'clarity-stream apps --apply (removes it)';
+    case 'start-service-once': return 'start Sunshine now, still not at login';
     case 'modprobe-conf': return `write "${fix.line}" to ${fix.path}`;
     case 'target-real-monitor': return 'aim capture at a monitor that is actually being driven';
     default: return fix.kind;
@@ -130,7 +131,11 @@ function fixCmd(rest) {
           : `  ${mark} ${a.key} = ${a.to}${from}`);
       }
     } else if (d.kind === 'user-service') {
-      const ok = d.dryRun ? `${C.d}would enable and start${C.x}` : (d.ok ? `${C.g}${d.detail}${C.x}` : `${C.r}${d.detail}${C.x}`);
+      // Saying "would enable and start" for a start-only fix would promise
+      // to undo a deliberate choice, which is the fault this exists to stop.
+      const plan = d.enabled === false ? 'would start it, and leave it disabled at login'
+        : 'would enable and start';
+      const ok = d.dryRun ? `${C.d}${plan}${C.x}` : (d.ok ? `${C.g}${d.detail}${C.x}` : `${C.r}${d.detail}${C.x}`);
       console.log(`${C.b}${d.unit}${C.x}  ${ok}`);
     }
   }

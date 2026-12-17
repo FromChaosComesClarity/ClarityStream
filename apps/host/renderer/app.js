@@ -160,6 +160,7 @@ function describeFix(fix) {
     case 'raise-nice-limit': return 'allow Sunshine to run at a negative nice value';
     case 'install-cuda-build': return 'install a CUDA-enabled Sunshine build (sunshine-bin)';
     case 'remove-resize-prep': return 'clarity-stream apps --apply (removes it)';
+    case 'start-service-once': return 'start Sunshine now, still not at login';
     case 'modprobe-conf': return `write "${fix.line}" to ${fix.path}`;
     case 'target-real-monitor': return 'aim capture at a monitor that is actually being driven';
     default: return fix.kind;

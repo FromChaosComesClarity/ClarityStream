@@ -371,6 +371,65 @@ test('a nice ceiling of zero is reported, a real one is not', () => {
   assert.strictEqual(byId('sunshine-cannot-raise-its-priority').detect(f), null);
 });
 
+// Somebody who does not want a streaming host listening at every login runs
+// `systemctl --user disable`. Reporting that as a blocker, and then "fixing"
+// it with `enable --now`, is this tool overruling a choice it was never asked
+// about. It did exactly that until 0.8.3.
+test('a Sunshine stopped on purpose is not a fault', () => {
+  const f = healthy();
+  f.sunshine.unitEnabled = 'disabled';
+  f.sunshine.unitActive = 'inactive';
+
+  const hit = byId('service-not-running-as-user').detect(f);
+  assert.ok(hit, 'it is still worth saying that nothing can stream');
+  assert.strictEqual(hit.severity, 'info', 'a choice is not a blocker');
+  assert.strictEqual(hit.fix.kind, 'start-service-once');
+  assert.match(hit.detail, /leaves it disabled at login/,
+    'the fix must promise not to undo the choice');
+
+  const r = diagnose(f);
+  assert.strictEqual(r.blockers.length, 0);
+  assert.match(r.summary, /not running, so nothing can stream/,
+    'and the summary must not claim streaming should work while it is stopped');
+});
+
+test('a Sunshine that should be running and is not IS a fault', () => {
+  // Enabled means it was meant to come up at login. It did not, so something
+  // is wrong, and that distinction is the whole point of the change above.
+  const f = healthy();
+  f.sunshine.unitEnabled = 'enabled';
+  f.sunshine.unitActive = 'inactive';
+
+  const hit = byId('service-not-running-as-user').detect(f);
+  assert.ok(hit);
+  assert.notStrictEqual(hit.severity, 'info');
+  assert.strictEqual(hit.fix.kind, 'user-service');
+  assert.strictEqual(hit.fix.enable, true);
+  assert.strictEqual(diagnose(f).streamable, false);
+});
+
+test('a running Sunshine says nothing either way', () => {
+  for (const enabled of ['enabled', 'disabled']) {
+    const f = healthy();
+    f.sunshine.unitEnabled = enabled;
+    f.sunshine.unitActive = 'active';
+    assert.strictEqual(byId('service-not-running-as-user').detect(f), null,
+      `running is running, whether it is ${enabled} at login or not`);
+  }
+});
+
+test('a detector may soften its own severity', () => {
+  // The mechanism behind the above. Without it a fault is stuck at whatever
+  // severity its worst case deserves.
+  const f = healthy();
+  f.sunshine.unitEnabled = 'disabled';
+  f.sunshine.unitActive = 'inactive';
+  const finding = diagnose(f).findings.find((x) => x.id === 'service-not-running-as-user');
+  const declared = FAULTS.find((x) => x.id === 'service-not-running-as-user').severity;
+  assert.strictEqual(declared, 'blocker', 'the fault still declares blocker for its worst case');
+  assert.strictEqual(finding.severity, 'info', 'and the detector softened this one');
+});
+
 test('fixes are ordered by dependency: the capability precedes the capture switch', () => {
   const f = healthy();
   f.sunshine.confRaw = '';

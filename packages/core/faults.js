@@ -488,8 +488,27 @@ const FAULTS = [
         unknown: true,
         fix: { kind: 'none' }
       };
+
+      // Disabled AND stopped is somebody's decision, not a fault. Plenty of
+      // people do not want a streaming host listening every time they log in.
+      // Reporting that as a blocker, and then "fixing" it by re-enabling it at
+      // login, is this tool overruling a choice it was never asked about.
+      if (f.sunshine.unitEnabled === 'disabled') return {
+        severity: SEVERITY.INFO,
+        title: 'Sunshine is not running',
+        evidence: `${f.sunshine.unitName} is disabled, so it does not start at login, and it is ` +
+                  'not running now.',
+        detail: 'Nothing can stream until it is started. Starting it leaves it disabled at login, ' +
+                'so this stays the way you set it.',
+        fix: { kind: 'start-service-once', unit: f.sunshine.unitName }
+      };
+
+      // Enabled and yet not running is the unexpected one: it was meant to
+      // come up at login and did not.
       return {
         evidence: `${f.sunshine.unitName}: enabled=${f.sunshine.unitEnabled}, active=${f.sunshine.unitActive}.`,
+        detail: 'It is set to start at login but is not running, so something stopped it or it ' +
+                'failed to start.',
         fix: { kind: 'user-service', unit: f.sunshine.unitName, enable: true }
       };
     }

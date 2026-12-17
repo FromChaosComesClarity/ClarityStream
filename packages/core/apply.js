@@ -80,6 +80,22 @@ function clearStartLimit(unit) {
   return { cleared: r.ok, state, detail: r.ok ? null : (r.stderr || '').trim() };
 }
 
+// `enable` is the part that decides whether Sunshine comes up at login, and
+// that is the user's call, not ours. Starting a unit somebody deliberately
+// disabled is help; re-enabling it behind their back is not, and this used to
+// do the second while reporting the first.
+function startUserService(unit, { dryRun = false } = {}) {
+  if (dryRun) return { kind: 'user-service', unit, dryRun: true, started: true, enabled: false };
+  const limit = clearStartLimit(unit);
+  const r = tryExec('systemctl', ['--user', 'start', unit], { timeout: 30000 });
+  return {
+    kind: 'user-service', unit, ok: r.ok, startLimitCleared: limit.cleared,
+    detail: r.ok
+      ? 'started, and left disabled at login'
+      : `could not start it: ${(r.stderr || '').trim() || 'systemctl refused'}`
+  };
+}
+
 function applyUserService(unit, { dryRun = false } = {}) {
   if (dryRun) return { kind: 'user-service', unit, dryRun: true };
   const limit = clearStartLimit(unit);
@@ -134,6 +150,11 @@ function applyAll(facts, result, { outputName, dryRun = false, startService = tr
       done.push({ id: f.id, ...applyUserService(fix.unit, { dryRun }) });
       continue;
     }
+    if (fix.kind === 'start-service-once') {
+      if (!startService) { deferred.push({ id: f.id, title: f.title, fix }); continue; }
+      done.push({ id: f.id, ...startUserService(fix.unit, { dryRun }) });
+      continue;
+    }
     deferred.push({ id: f.id, title: f.title, fix, reason: `No applier for ${fix.kind}.` });
   }
 
@@ -147,4 +168,4 @@ function needsRestart(applyResult) {
   return applyResult.done.some((d) => d.kind === 'sunshine-conf' && d.changed > 0);
 }
 
-module.exports = { applyAll, applyConf, applyUserService, restartUserService, clearStartLimit, collectConfChanges, collectConfRemovals, isPrivileged, needsRestart };
+module.exports = { applyAll, applyConf, applyUserService, startUserService, restartUserService, clearStartLimit, collectConfChanges, collectConfRemovals, isPrivileged, needsRestart };
